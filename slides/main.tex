@@ -1,0 +1,382 @@
+\documentclass{beamer}
+\usetheme{Madrid}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\usepackage{graphicx,amsmath,amssymb,booktabs,array,pgfpages}
+\graphicspath{{../figures/}}
+\input{results_macros.tex}
+\newif\ifshorttalk
+\ifdefined\shortversion\shorttalktrue\else\shorttalkfalse\fi
+\newcommand{\pic}[2][.97]{\begin{center}\includegraphics[width=#1\linewidth,height=5.15cm,keepaspectratio]{#2}\end{center}}
+\newcommand{\Ah}{A_h}
+\title{Trustworthy Heat Evolution}
+\subtitle{FTCS and Crank--Nicolson: from one dimension to two}
+\author{MTH321 Project 3}
+\institute{XJTLU}
+\date{December 2026}
+\begin{document}
+
+% 1
+\begin{frame}
+\titlepage
+\centering Can a stable computation still misrepresent heat diffusion?
+\note{Introduce the question through heat diffusion: the exact model smooths temperature variations. We will check numerical accuracy, then show a stable calculation which produces an unphysical negative value. This is a draft for team review. Design reference: Project 2, Heat Flow Across a Material Interface, Madrid theme and 4:3 layout.}
+\end{frame}
+
+% 2
+\begin{frame}{What makes a computed evolution trustworthy?}
+\begin{itemize}
+\item A known solution establishes whether the scheme converges.
+\item A failure experiment challenges its stability claim.
+\item Energy and extrema check whether diffusion behaves correctly.
+\item A shared accuracy target makes the cost comparison meaningful.
+\end{itemize}
+\medskip
+\textbf{Core:} verify the 1D heat equation.\\[.4em]
+\textbf{Depth:} extend the same two methods to a 2D square.
+\note{The brief asks for an evidence chain. More dimensions do not remove the core requirements. The 2D spatial problem is the substantial extension; the implicit comparison is already required by the heat core. Sources: Project 3 Brief pp. 1--3 and Problem Pack pp. 1--2.}
+\end{frame}
+
+% 3
+\begin{frame}{A 1D reference with an exact solution}
+\[u_t=\kappa u_{xx},\quad 0<x<1,\quad \kappa=1.\]
+\[u(0,t)=u(1,t)=0,\qquad u(x,0)=\sin(\pi x).\]
+\[\boxed{u^*(x,t)=e^{-\pi^2t}\sin(\pi x)}\]
+\begin{itemize}
+\item All variables are dimensionless. Use $T=0.05$ for spatial verification.
+\item $N$ intervals, $h=1/N$, with $N-1$ interior unknowns.
+\item Fixed zero-temperature walls remove heat from the domain.
+\end{itemize}
+\note{Differentiate the exact solution to check both sides of the PDE. The sine vanishes at the walls, so the initial and boundary data agree. These prescribed data do not come from an experiment. Source: Problem Pack p. 1, heat direction.}
+\end{frame}
+
+\ifshorttalk\else
+% 4
+\begin{frame}{FTCS follows the current temperature gradient}
+\[u_t\approx\frac{U_i^{n+1}-U_i^n}{\Delta t},\qquad
+u_{xx}\approx\frac{U_{i-1}^n-2U_i^n+U_{i+1}^n}{h^2}.\]
+\[\boxed{U_i^{n+1}=rU_{i-1}^n+(1-2r)U_i^n+rU_{i+1}^n}\]
+\[r=\frac{\kappa\Delta t}{h^2}.\]
+\begin{itemize}
+\item Explicit update with spatial error $O(h^2)$ and time error $O(\Delta t)$.
+\item Enforce the zero wall values at every time level.
+\item One-step method: no multistep start-up is needed.
+\end{itemize}
+\note{The spatial operator is the centred second difference. The first and last rows include a zero boundary neighbour. In code this is an eliminated-boundary stencil, not a periodic wrap. Source: notes/mathematics.md, time schemes; heat/solver.py.}
+\end{frame}
+\fi
+
+% 5
+\begin{frame}{Crank--Nicolson averages two time levels}
+\[U'=\Ah U,\qquad
+\frac{U^{n+1}-U^n}{\Delta t}=\frac12\Ah(U^{n+1}+U^n).\]
+\[\boxed{\left(I-\frac{\Delta t}{2}\Ah\right)U^{n+1}
+=\left(I+\frac{\Delta t}{2}\Ah\right)U^n}\]
+\begin{itemize}
+\item Spatial error $O(h^2)$ and time error $O(\Delta t^2)$ for smooth solutions.
+\item Factor the left matrix once, then reuse it at every step.
+\item Both schemes use $\Delta t=T/M$: every step has the same length.
+\end{itemize}
+\note{Compare forward Euler, Unew=U+dt A U, with trapezoidal integration. The implicit scheme requires a linear solve. We call SciPy sparse LU with COLAMD ordering, owning the operator, boundary treatment, update and verification. Sources: heat/solver.py and notes/mathematics.md.}
+\end{frame}
+
+\ifshorttalk\else
+% 6
+\begin{frame}{A finite-grid stability calculation}
+\small
+The Dirichlet sine modes diagonalise the symmetric matrix $\Ah$:
+\[\lambda_p=-\frac{4\kappa}{h^2}\sin^2\!\left(\frac{p\pi}{2N}\right),
+\quad p=1,\ldots,N-1.\]
+For $z=|\lambda_p|\Delta t$,
+\[g_{\rm FTCS}=1-z,\qquad g_{\rm CN}=\frac{1-z/2}{1+z/2}.\]
+\begin{itemize}
+\item FTCS: $|g|\leq1$ requires $z\leq2$ for \emph{every} resolved mode.
+\item In 1D, $r\leq1/2$ is sufficient. The exact finite-grid limit is
+$[2\cos^2(\pi/(2N))]^{-1}$.
+\item CN: $|g|<1$ for any finite positive step, but $g$ can be negative.
+\end{itemize}
+\note{This is the actual finite Dirichlet matrix, not an unqualified periodic von Neumann argument. Symmetry gives an orthogonal eigenbasis, so modal contraction implies L2 contraction. Source: notes/mathematics.md.}
+\end{frame}
+
+% 7
+\begin{frame}{1D spatial errors decrease at second order}
+\pic{spatial_1d.pdf}
+\small $T=0.05$, $N=8,16,32,64$. Finest-three-point orders:
+FTCS $\SpaceOneFTCS$, CN $\SpaceOneCN$.
+\medskip
+
+Time error is at most $\ContaminationOne\%$ of the independently known spatial error.
+\note{We know the exact semidiscrete sine decay, exp(lambda_h T). It separates the actual time error from the spatial error. We also halve dt at the finest mesh. Source: data/spatial_1d.csv and data/results.json, refinement_1d.}
+\end{frame}
+
+% 8
+\begin{frame}{1D temporal orders use an exact spatial stencil}
+\pic{temporal_1d.pdf}
+\small Fixed $N=16$, $T=0.1$:
+$u^*=e^{-t}x(1-x)$, with analytic forcing $f=u_t^*-\kappa u_{xx}^*$.
+\medskip
+
+The quadratic has no spatial truncation error. Orders: FTCS $\TimeOneFTCS$, CN $\TimeOneCN$.
+\note{The forced equation is a controlled verification test, separate from the unforced baseline. Central second differences differentiate a quadratic exactly. We use forward forcing for FTCS and trapezoidal forcing for CN. Source: data/temporal_1d.csv; heat/solver.py polynomial.}
+\end{frame}
+\fi
+
+% 9
+\begin{frame}{High frequencies expose FTCS instability}
+\pic{stability_modes.pdf}
+\small Solid: highest resolved mode. Dashed: lowest mode. $N=32$.
+\medskip
+
+The lowest mode still decays above the global limit. It cannot establish stability for arbitrary data.
+\note{The left panel contrasts r=.49 and .51 in 1D; the right previews r=.24 and .26 in 2D. All runs use sixty full steps. Norm ratios agree with the analytically predicted absolute amplification to machine accuracy at this scale. Source: data/results.json, stability.}
+\end{frame}
+
+% 10
+\begin{frame}{What changes when heat spreads in two directions?}
+\[u_t=\kappa(u_{xx}+u_{yy}),\qquad (x,y)\in(0,1)^2.\]
+\begin{itemize}
+\item Each interior value exchanges heat with four neighbours.
+\item The unknown count grows from $N-1$ to $(N-1)^2$.
+\item The explicit step must account for diffusion in both directions.
+\item CN now solves a sparse 2D system at each step.
+\end{itemize}
+\medskip
+We retain the same time integrators and recheck their accuracy and stability.
+\note{The selected depth route is the second spatial dimension with a sparse direct solve, explicitly allowed in the Problem Pack. This study does not implement ADI. Source: Problem Pack p. 2; notes/mathematics.md.}
+\end{frame}
+
+% 11
+\begin{frame}{The 2D model and its five-point stencil}
+\pic[.94]{model_stencil.pdf}
+\small Zero temperature on all four walls, $\kappa=1$.
+\[u^*(x,y,t)=e^{-2\pi^2t}\sin(\pi x)\sin(\pi y).\]
+\note{The left plot is the prescribed initial field. The right gives the five Laplacian weights; multiply by kappa/h squared. The sum of the two coordinate contributions explains the doubled eigenvalue for the lowest mode. Source: heat/solver.py Grid and smooth.}
+\end{frame}
+
+\ifshorttalk\else
+% 12
+\begin{frame}{Assemble the 2D operator after fixing the walls}
+\[D=\operatorname{tridiag}(1,-2,1),\qquad
+\Ah=\frac{\kappa}{h^2}(D\otimes I+I\otimes D).\]
+\begin{itemize}
+\item Remove the known boundary values from the unknown vector.
+\item Shared neighbour coefficients make $\Ah$ symmetric.
+\item $U^\top\Ah U<0$ for every nonzero interior vector.
+\item $I-\Delta t\Ah/2$ is positive definite and invertible.
+\end{itemize}
+\smallskip
+\small FTCS applies the stencil directly. CN uses sparse LU and reuses its factorisation within each run.
+\note{Negative definiteness follows by summing squared differences across edges, including edges to the zero boundary. A connected field with all differences zero must be zero. Tests compare the N=3 operator with a hand-written 4 by 4 matrix. Sources: test_hand_matrix_2d and notes/mathematics.md.}
+\end{frame}
+\fi
+
+% 13
+\begin{frame}{The 2D explicit limit is $r\leq1/4$}
+\small
+\[U_{ij}^{n+1}=(1-4r)U_{ij}^n
++r(U_{i-1,j}^n+U_{i+1,j}^n+U_{i,j-1}^n+U_{i,j+1}^n).\]
+For nonnegative weights, $1-4r\geq0$. Hence
+\[\boxed{r=\kappa\Delta t/h^2\leq1/4.}\]
+The exact eigenvalues are
+\[\lambda_{pq}=-\frac{4\kappa}{h^2}\left[
+\sin^2\!\left(\frac{p\pi}{2N}\right)+
+\sin^2\!\left(\frac{q\pi}{2N}\right)\right].\]
+\small This gives a finite-grid spectral limit
+$r\leq[4\cos^2(\pi/(2N))]^{-1}$, slightly above $1/4$.
+\note{The weighted-average argument gives both a maximum principle and a sufficient stability restriction. The exact spectral limit is slightly weaker. We deliberately use .24 and .26 at N=32 to place the high-mode test on opposite sides of the exact limit. Source: notes/mathematics.md and stability data.}
+\end{frame}
+
+% 14
+\begin{frame}{2D spatial refinement retains second order}
+\pic{spatial_2d.pdf}
+\small $T=0.05$, $N=8,16,32,64$. Orders:
+FTCS $\SpaceTwoFTCS$, CN $\SpaceTwoCN$.
+\medskip
+
+The time-error contribution stays below $\ContaminationTwo\%$ of spatial error.
+\note{The exact semidiscrete reference uses the lowest 2D eigenvalue. FTCS uses r=.0025, while CN uses 1000 steps. These conservative settings are for verification, not for the later efficiency comparison. Error norms are discrete. Source: data/spatial_2d.csv.}
+\end{frame}
+
+% 15
+\begin{frame}{2D time refinement isolates the integrators}
+\pic{temporal_2d.pdf}
+\small $u^*=e^{-t}x(1-x)y(1-y)$, $f=u_t^*-\kappa\Delta u^*$.
+\medskip
+
+Fixed $N=16$, $T=0.1$. Spatial differentiation is exact. Orders:
+FTCS $\TimeTwoFTCS$, CN $\TimeTwoCN$.
+\note{For phi=x(1-x)y(1-y), Delta phi=-2[x(1-x)+y(1-y)]. This independently specified forcing avoids a spatial-error floor without an enormous grid. FTCS uses 128 to 1024 steps, CN 4 to 32, so their dt ranges differ. Source: data/temporal_2d.csv and forcing identity test.}
+\end{frame}
+
+\ifshorttalk\else
+% 16
+\begin{frame}{Smooth fields can look nearly identical}
+\pic{smooth_fields.pdf}
+\small Same grid, step count and colour scale: $N=48$, $T=0.05$,
+$r\leq0.2$.
+\medskip
+
+Both computed fields resemble the exact solution. Their appearance alone cannot quantify accuracy.
+\note{The common colour scale is fixed between zero and .4 for all three panels; the exact peak at the final time is about .373. Source: data/smooth_fields.npz.}
+\end{frame}
+
+% 17
+\begin{frame}{Signed error reveals the difference}
+\pic{smooth_errors.pdf}
+\small Nodal error $U-u^*$, with one shared signed colour scale.
+\medskip
+
+The two time integrators can contribute errors with different signs. Total error combines spatial and temporal effects.
+\note{Avoid claiming that this one image establishes a universal method ranking. In the explicit method spatial under-diffusion and temporal over-diffusion can oppose one another. CN has a different temporal contribution. Source: data/smooth_fields.npz.}
+\end{frame}
+\fi
+
+% 18
+\begin{frame}{A nonsmooth hot region spreads and cools}
+\pic[1]{pulse_evolution.pdf}
+\small CN evolution from a unit-temperature disk, $N=48$, $r\leq0.2$.
+All panels share the same colour scale. FTCS uses the same grid and steps.
+\medskip
+
+The jump smooths immediately. This stress test complements the smooth reference.
+\note{The disk radius is .12 and its centre is (.5,.5). The displayed states span T=.03. This figure is qualitative; the next slide supplies quantitative fidelity evidence. We do not fit a smooth-data convergence order to the initial jump. Source: data/pulse_CN.npz.}
+\end{frame}
+
+% 19
+\begin{frame}{Energy and extrema support diffusion fidelity}
+\pic[1]{fidelity_diagnostics.pdf}
+\small $E_h=\tfrac12h^2\sum U_{ij}^2$ decreases. Both pulse runs stay in $[0,1]$.
+\medskip
+
+Total heat can decrease because the zero-temperature walls exchange heat with the domain.
+\note{The CN and FTCS curves nearly overlap at these conservative steps. Minimum temperature includes the fixed zero boundaries. For homogeneous unforced CN, the exact discrete energy identity uses the time-averaged state. No mass-conservation claim is made for these Dirichlet boundaries. Source: data/results.json, dynamics.}
+\end{frame}
+
+% 20
+\begin{frame}{Stable Crank--Nicolson can oscillate}
+\pic{cn_oscillation.pdf}
+\small For $z>2$, $g_{\rm CN}<0$, and $g_{\rm CN}\to-1$ as $z\to\infty$.
+\medskip
+
+A nonnegative spike gives a first-step minimum of $\SpikeMinimum$ at $r=10$, while its energy decreases.
+\note{A negative amplification factor refers to one mode, not necessarily to every nodal temperature. The spike is a direct counterexample to positivity, and its energy history confirms contraction. Stability and a maximum principle are different properties. Source: data/results.json, dynamics.cn_spike.}
+\end{frame}
+
+\ifshorttalk\else
+% 21
+\begin{frame}{The spike exposes a local sign reversal}
+\pic{cn_spike_maps.pdf}
+\small Zoom around the centre, with one signed colour scale for the first three states.
+$N=32$, $r=10$.
+\medskip
+
+This is a grid-dependent failure diagnostic, not a fixed-mass physical source or a convergence study.
+\note{Only the centre node is initially one. A large CN step makes that central value negative, followed by a positive rebound and negative neighbouring values. The exact heat semigroup preserves nonnegativity. Source: data/cn_spike.npz.}
+\end{frame}
+
+% 22
+\begin{frame}{Measure cost at a shared error ceiling}
+\small
+\[u_0=\sin(\pi x)\sin(\pi y)+\tfrac14\sin(3\pi x)\sin(2\pi y).\]
+\begin{itemize}
+\item Use the exact two-mode solution at $T=0.05$.
+\item Search $N=8,16,24,32,48,64$ and several step counts.
+\item For each method, find the fastest candidate with
+$\|e\|_{2,h}\leq10^{-3}$, then $10^{-4}$.
+\item Include setup, assembly, factorisation and every time step.
+\item One warm-up, three timed repetitions, median reported.
+\end{itemize}
+\smallskip
+Exclude error evaluation, plotting and file I/O. Each timed CN run includes a new factorisation.
+\note{FTCS searches r=.2,.1,.05 subject to integer step counts. CN searches 8,16,32,64,128 steps. Costs compare current implementations. We store every timing, not only the median. Source: data/results.json, cost.}
+\end{frame}
+
+% 23
+\begin{frame}{Cost and accuracy vary across candidates}
+\pic{cost_accuracy.pdf}
+\small Each marker is one grid and time-step choice. Dotted lines mark the two common error targets.
+\medskip
+
+Stable parameter choices can still miss the requested accuracy.
+\note{The second mode broadens the benchmark beyond a single eigenvalue, but does not rule out space/time error cancellation. No line is drawn through unrelated candidates. Source: data/cost_accuracy.csv.}
+\end{frame}
+\fi
+
+% 24
+\begin{frame}{Fastest candidates at the same accuracy target}
+\small
+\begin{tabular}{llrrrr}
+\toprule Target & Method & $N$ & Steps & $L^2_h$ error & Time (ms)\\\midrule
+$10^{-3}$ & FTCS & \LooseFTCSN & \LooseFTCSSteps & \texttt{\LooseFTCSError} & \LooseFTCSCost\\
+ & CN & \LooseCNN & \LooseCNSteps & \texttt{\LooseCNError} & \LooseCNCost\\[.7em]
+$10^{-4}$ & FTCS & \TightFTCSN & \TightFTCSSteps & \texttt{\TightFTCSError} & \TightFTCSCost\\
+ & CN & \TightCNN & \TightCNSteps & \texttt{\TightCNError} & \TightCNCost\\\bottomrule
+\end{tabular}
+\medskip
+\begin{itemize}
+\item Both methods meet each threshold; their achieved errors differ.
+\item These are the fastest measured candidates in the tested set.
+\item Machine noise and space/time error cancellation can affect ranking.
+\end{itemize}
+\note{On the generated development run FTCS is faster at the loose target and CN at the tighter target. Read the actual data-linked table because a rerun may change small timing differences. Do not claim a universal crossover from two tolerances. Source: data/results.json, cost.selected; timing ranges in notes/evidence.md.}
+\end{frame}
+
+\ifshorttalk\else
+% 25
+\begin{frame}{Accuracy requirements change the measured cost}
+\pic{matched_cost.pdf}
+\small Labels give $N$ and step count for each selected candidate.
+\medskip
+
+Explicit updates are cheap per step. Implicit integration adds factorisation cost and can use fewer steps.
+\note{The cost figures are generated afresh from the same selected rows as the preceding table. Timings below one millisecond deserve especially cautious interpretation. Source: data/results.json, cost.selected.}
+\end{frame}
+\fi
+
+% 26
+\begin{frame}{What this study can and cannot establish}
+\begin{itemize}
+\item Verified constant-diffusivity heat evolution on an interval and square.
+\item Fixed, zero-temperature walls and uniform grids.
+\item Smooth reference orders do not describe every nonsmooth start-up.
+\item Small-grid timings do not predict large-scale sparse-solver costs.
+\item No measured-data validation, variable material or complex geometry.
+\end{itemize}
+\medskip
+\small A next extension could test a damping start-up for CN against the same spike diagnostic.
+\note{No damping-startup method has been implemented or claimed here. Mention it only as a follow-up question: could we suppress early high-frequency ringing while retaining later accuracy? The present depth is 2D with sparse direct CN. Source: notes/mathematics.md, limitations.}
+\end{frame}
+
+% 27
+\begin{frame}{Conclusions}
+\begin{itemize}
+\item Both schemes retain second-order spatial accuracy in 2D.
+\item Time refinement separates first-order FTCS from second-order CN.
+\item High-frequency data reveal the stricter 2D explicit stability limit.
+\item CN can lose positivity while its discrete energy decreases.
+\item Method choice depends on the error target and the measured workload.
+\end{itemize}
+\medskip
+\textbf{A trustworthy evolution needs accuracy and physical diagnostics as well as stability.}
+\note{Return to the opening question. The answer is yes: stability alone can coexist with a wrong-sign temperature. Our evidence comes from reference solutions, independent checks, deliberate failure cases and measured costs. Sources: notes/evidence.md and data/results.json.}
+\end{frame}
+
+\ifshorttalk\else
+% 28
+\begin{frame}{Task coverage and remaining team review}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{.35\linewidth}>{\raggedright\arraybackslash}p{.57\linewidth}}
+\toprule Requirement & Evidence in this draft\\\midrule
+Two schemes and boundary handling & FTCS, CN, eliminated Dirichlet nodes\\[.4em]
+Smooth and stressful tests & Sine product, pulse, high mode, spike\\[.4em]
+Separated refinement & Four meshes and exact-in-space time test\\[.4em]
+Stability and fidelity & Spectral limits, energy and extrema\\[.4em]
+Measured cost & Two shared error ceilings\\[.4em]
+Depth & 2D stencil and sparse direct CN solve\\\bottomrule
+\end{tabular}
+\par\bigskip
+\footnotesize Remaining: team derivation review, reproduction, individual contribution statements and final report. Code and numerical checks do not replace mathematical ownership.
+\note{The AI audit records generated claims and executed automated checks. It does not invent human review or individual contributions. Sources: notes/requirements_matrix.md; notes/ai_audit.md; Project 3 Brief pp. 2--3.}
+\end{frame}
+\fi
+\end{document}
