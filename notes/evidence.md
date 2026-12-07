@@ -9,12 +9,13 @@ N denotes subintervals per coordinate; 2D interior unknown count is (N-1)^2.
 | Method | Spatial L2 order | Temporal L2 order |
 |---|---:|---:|
 | FTCS | 1.999755 | 1.000639 |
+| BTCS | 1.999579 | 0.999363 |
 | CN | 1.999735 | 2.000580 |
 
 Maximum temporal/spatial error ratio in the spatial study: 2.9992%.
 Orders fit the finest three points. Spatial study: T=0.05, N=8,16,32,64.
 Temporal study: fixed N=16, T=0.1, exact quadratic manufactured solution.
-FTCS time-step counts: 128,256,512,1024; CN: 4,8,16,32.
+FTCS and BTCS time-step counts: 128,256,512,1024; CN: 4,8,16,32.
 
 ### Spatial data
 
@@ -24,6 +25,10 @@ FTCS time-step counts: 128,256,512,1024; CN: 4,8,16,32.
 | FTCS | 16 | 2560 | 1.95313e-05 | 0.00066363913 | 0.00093852746 |
 | FTCS | 32 | 10240 | 4.88281e-06 | 0.00016595489 | 0.00023469566 |
 | FTCS | 64 | 40960 | 1.2207e-06 | 4.1491534e-05 | 5.8677891e-05 |
+| BTCS | 8 | 640 | 7.8125e-05 | 0.0028127396 | 0.0039778146 |
+| BTCS | 16 | 2560 | 1.95313e-05 | 0.0007045054 | 0.00099632109 |
+| BTCS | 32 | 10240 | 4.88281e-06 | 0.00017620865 | 0.00024919666 |
+| BTCS | 64 | 40960 | 1.2207e-06 | 4.4057304e-05 | 6.2306437e-05 |
 | CN | 8 | 1000 | 5e-05 | 0.0027322195 | 0.0038639418 |
 | CN | 16 | 1000 | 5e-05 | 0.00068407011 | 0.00096742123 |
 | CN | 32 | 1000 | 5e-05 | 0.00017107759 | 0.00024194025 |
@@ -37,6 +42,10 @@ FTCS time-step counts: 128,256,512,1024; CN: 4,8,16,32.
 | FTCS | 16 | 256 | 0.000390625 | 2.1432616e-06 | 3.0125359e-06 |
 | FTCS | 16 | 512 | 0.000195313 | 1.0709984e-06 | 1.505373e-06 |
 | FTCS | 16 | 1024 | 9.76563e-05 | 5.3534127e-07 | 7.5246306e-07 |
+| BTCS | 16 | 128 | 0.00078125 | 4.2714075e-06 | 6.0036832e-06 |
+| BTCS | 16 | 256 | 0.000390625 | 2.1382146e-06 | 3.0053945e-06 |
+| BTCS | 16 | 512 | 0.000195313 | 1.0697366e-06 | 1.5035877e-06 |
+| BTCS | 16 | 1024 | 9.76563e-05 | 5.3502583e-07 | 7.5201672e-07 |
 | CN | 16 | 4 | 0.025 | 5.7282996e-07 | 8.0515875e-07 |
 | CN | 16 | 8 | 0.0125 | 1.4283795e-07 | 2.0077017e-07 |
 | CN | 16 | 16 | 0.00625 | 3.5686537e-08 | 5.016011e-08 |
@@ -47,12 +56,13 @@ FTCS time-step counts: 128,256,512,1024; CN: 4,8,16,32.
 | Method | Spatial L2 order | Temporal L2 order |
 |---|---:|---:|
 | FTCS | 2.000275 | 1.000672 |
+| BTCS | 2.000130 | 0.999329 |
 | CN | 2.000475 | 2.001219 |
 
 Maximum temporal/spatial error ratio in the spatial study: 2.9993%.
 Orders fit the finest three points. Spatial study: T=0.05, N=8,16,32,64.
 Temporal study: fixed N=16, T=0.1, exact quadratic manufactured solution.
-FTCS time-step counts: 128,256,512,1024; CN: 4,8,16,32.
+FTCS and BTCS time-step counts: 128,256,512,1024; CN: 4,8,16,32.
 
 ### Spatial data
 
@@ -62,6 +72,10 @@ FTCS time-step counts: 128,256,512,1024; CN: 4,8,16,32.
 | FTCS | 16 | 5120 | 9.76563e-06 | 0.00057340958 | 0.0011468192 |
 | FTCS | 32 | 20480 | 2.44141e-06 | 0.00014330877 | 0.00028661755 |
 | FTCS | 64 | 81920 | 6.10352e-07 | 3.5824458e-05 | 7.1648916e-05 |
+| BTCS | 8 | 1280 | 3.90625e-05 | 0.0024363594 | 0.0048727189 |
+| BTCS | 16 | 5120 | 9.76563e-06 | 0.00060874839 | 0.0012174968 |
+| BTCS | 32 | 20480 | 2.44141e-06 | 0.00015216512 | 0.00030433024 |
+| BTCS | 64 | 81920 | 6.10352e-07 | 3.8039896e-05 | 7.6079792e-05 |
 | CN | 8 | 1000 | 5e-05 | 0.002366383 | 0.004732766 |
 | CN | 16 | 1000 | 5e-05 | 0.00059106558 | 0.0011821312 |
 | CN | 32 | 1000 | 5e-05 | 0.00014772213 | 0.00029544426 |
@@ -75,6 +89,10 @@ FTCS time-step counts: 128,256,512,1024; CN: 4,8,16,32.
 | FTCS | 16 | 256 | 0.000390625 | 2.6665658e-07 | 5.2486428e-07 |
 | FTCS | 16 | 512 | 0.000195313 | 1.3324551e-07 | 2.6226631e-07 |
 | FTCS | 16 | 1024 | 9.76563e-05 | 6.6602081e-08 | 1.3109174e-07 |
+| BTCS | 16 | 128 | 0.00078125 | 5.3133313e-07 | 1.0457622e-06 |
+| BTCS | 16 | 256 | 0.000390625 | 2.6599568e-07 | 5.2354037e-07 |
+| BTCS | 16 | 512 | 0.000195313 | 1.3308029e-07 | 2.6193534e-07 |
+| BTCS | 16 | 1024 | 9.76563e-05 | 6.6560774e-08 | 1.31009e-07 |
 | CN | 16 | 4 | 0.025 | 7.1538963e-08 | 1.408174e-07 |
 | CN | 16 | 8 | 0.0125 | 1.7787062e-08 | 3.501077e-08 |
 | CN | 16 | 16 | 0.00625 | 4.4407562e-09 | 8.7406779e-09 |
@@ -83,40 +101,94 @@ FTCS time-step counts: 128,256,512,1024; CN: 4,8,16,32.
 ## Stability and fidelity
 
 CN spike minimum after one step: -0.84160669 (r=10).
-Both the controlled stable pulse tests and the large-step CN spike test have decreasing discrete energy.
+The controlled stable pulse tests and the large-step CN spike test have decreasing discrete energy.
 The spike minimum exposes a maximum-principle failure even though energy decreases.
 Heat content is not conserved with zero-temperature Dirichlet walls.
 
+## Worksheet grid and three-method diagnostics
+
+| r | Smooth norm ratio, step 60 | Highest norm ratio, step 60 |
+|---:|---:|---:|
+| 0.49 | 0.971396 | 0.083781 |
+| 0.51 | 0.970246 | 10.218489 |
+
+| r | Method | Highest G, measured | Spike minimum at step 1 |
+|---:|---|---:|---:|
+| 0.49 | FTCS | -0.959516 | 0.000000 |
+| 0.49 | BTCS | 0.337893 | 0.000000 |
+| 0.49 | CN | 0.010224 | 0.000000 |
+| 0.51 | FTCS | -1.039497 | -0.020000 |
+| 0.51 | BTCS | 0.329002 | 0.000000 |
+| 0.51 | CN | -0.009778 | 0.000000 |
+| 10 | FTCS | -38.990131 | -19.000000 |
+| 10 | BTCS | 0.024396 | 0.000000 |
+| 10 | CN | -0.904740 | -0.563564 |
+
 ## Matched-accuracy cost
 
-| Target L2 | Method | N | Steps | Achieved L2 | Median ms | Range ms |
-|---|---|---:|---:|---:|---:|---|
-| 0.001 | FTCS | 8 | 32 | 0.000469619 | 0.2557 | 0.2546–0.6281 |
-| 0.001 | CN | 16 | 8 | 0.000360847 | 1.4647 | 0.9972–2.1158 |
-| 0.0001 | FTCS | 24 | 289 | 5.13982e-05 | 3.4356 | 3.3832–3.5075 |
-| 0.0001 | CN | 24 | 8 | 6.08032e-05 | 2.4402 | 2.4123–2.7535 |
+Timings and winners apply to this candidate set and machine.
 
-Best measured candidate in this finite search, not a global optimum. Timings depend on hardware and software.
-The winner meets the same error threshold; achieved errors are not identical.
-Three measured repetitions follow a warm-up for each candidate. Values below 1 ms are noisy.
-Errors can include opposing spatial and temporal contributions; the candidate ranking is benchmark-specific.
-The two-mode initial profile is sin(pi x)sin(pi y)+0.25 sin(3 pi x)sin(2 pi y).
+7 timed samples per candidate after warm-up. Timings include setup and all steps.
+
+| Dim | Target | Method | Spike screen | N | Steps | L2 | Median ms | IQR ms |
+|---:|---:|---|---|---:|---:|---:|---:|---|
+| 1 | 0.001 | FTCS | No | 8 | 16 | 0.00057678 | 0.3753 | 0.1762–0.4140 |
+| 1 | 0.001 | FTCS | Yes | 8 | 16 | 0.00057678 | 0.3753 | 0.1762–0.4140 |
+| 1 | 0.001 | BTCS | No | 24 | 128 | 0.00076959 | 1.7992 | 1.0180–2.6458 |
+| 1 | 0.001 | BTCS | Yes | 24 | 128 | 0.00076959 | 1.7992 | 1.0180–2.6458 |
+| 1 | 0.001 | CN | No | 16 | 27 | 0.00072639 | 0.7076 | 0.4652–2.0375 |
+| 1 | 0.001 | CN | Yes | 16 | 27 | 0.00072639 | 0.7076 | 0.4652–2.0375 |
+| 1 | 0.0001 | FTCS | No | 64 | 411 | 9.1397e-05 | 2.0071 | 1.7799–8.2275 |
+| 1 | 0.0001 | FTCS | Yes | 64 | 411 | 9.1397e-05 | 2.0071 | 1.7799–8.2275 |
+| 1 | 0.0001 | BTCS | No | 64 | 1638 | 8.0408e-05 | 15.8424 | 8.4145–24.0295 |
+| 1 | 0.0001 | BTCS | Yes | 64 | 1638 | 8.0408e-05 | 15.8424 | 8.4145–24.0295 |
+| 1 | 0.0001 | CN | No | 64 | 13 | 7.5051e-05 | 1.2295 | 0.8081–1.4334 |
+| 1 | 0.0001 | CN | Yes | 48 | 220 | 8.1507e-05 | 2.5241 | 1.6781–5.3385 |
+| 2 | 0.001 | FTCS | No | 8 | 32 | 0.00046962 | 1.3374 | 0.8909–1.4341 |
+| 2 | 0.001 | FTCS | Yes | 8 | 32 | 0.00046962 | 1.3374 | 0.8909–1.4341 |
+| 2 | 0.001 | BTCS | No | 16 | 406 | 0.00081494 | 14.8708 | 7.5028–17.0569 |
+| 2 | 0.001 | BTCS | Yes | 16 | 406 | 0.00081494 | 14.8708 | 7.5028–17.0569 |
+| 2 | 0.001 | CN | No | 16 | 49 | 0.00058575 | 2.9738 | 1.8907–6.1691 |
+| 2 | 0.001 | CN | Yes | 16 | 49 | 0.00058575 | 2.9738 | 1.8907–6.1691 |
+| 2 | 0.0001 | FTCS | No | 24 | 288 | 5.2491e-05 | 12.6995 | 3.3171–13.6425 |
+| 2 | 0.0001 | FTCS | Yes | 24 | 288 | 5.2491e-05 | 12.6995 | 3.3171–13.6425 |
+| 2 | 0.0001 | BTCS | No | 48 | 3683 | 9.0411e-05 | 1302.5852 | 815.8612–1420.7225 |
+| 2 | 0.0001 | BTCS | Yes | 48 | 3683 | 9.0411e-05 | 1302.5852 | 815.8612–1420.7225 |
+| 2 | 0.0001 | CN | No | 24 | 8 | 6.0803e-05 | 5.6938 | 2.8254–6.8824 |
+| 2 | 0.0001 | CN | Yes | 48 | 231 | 6.5469e-05 | 98.0791 | 63.3452–110.4338 |
 
 ## Acceptance checks
 
+- worksheet_signed_spectrum: PASS
+- worksheet_growing_modes: PASS
+- worksheet_pulse_exposes_growth: PASS
+- 1d_signed_history: PASS
+- 1d_exact_threshold: PASS
+- 1d_btcs_maximum_principle: PASS
+- 1d_cn_spike_undershoot: PASS
+- 2d_signed_history: PASS
+- 2d_exact_threshold: PASS
+- 2d_btcs_maximum_principle: PASS
+- 2d_cn_spike_undershoot: PASS
 - 1d_FTCS_space_order: PASS
 - 1d_FTCS_time_order: PASS
+- 1d_BTCS_space_order: PASS
+- 1d_BTCS_time_order: PASS
 - 1d_CN_space_order: PASS
 - 1d_CN_time_order: PASS
 - 1d_spatial_separation: PASS
 - 2d_FTCS_space_order: PASS
 - 2d_FTCS_time_order: PASS
+- 2d_BTCS_space_order: PASS
+- 2d_BTCS_time_order: PASS
 - 2d_CN_space_order: PASS
 - 2d_CN_time_order: PASS
 - 2d_spatial_separation: PASS
 - amplification_identity: PASS
 - FTCS_pulse_energy_decay: PASS
 - FTCS_pulse_bounds: PASS
+- BTCS_pulse_energy_decay: PASS
+- BTCS_pulse_bounds: PASS
 - CN_pulse_energy_decay: PASS
 - CN_pulse_bounds: PASS
 - cn_spike_negative: PASS
@@ -133,6 +205,11 @@ The two-mode initial profile is sin(pi x)sin(pi y)+0.25 sin(3 pi x)sin(2 pi y).
   "scipy": "1.15.2",
   "clock": "perf_counter",
   "all_quantities": "dimensionless",
-  "N": "subintervals per axis"
+  "N": "subintervals per axis",
+  "thread_settings": {
+    "OMP_NUM_THREADS": null,
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": null
+  }
 }
 ```

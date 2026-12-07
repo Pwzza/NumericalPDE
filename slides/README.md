@@ -1,32 +1,13 @@
-# Heat-equation slide drafts
+# Heat-equation progress presentation
 
-`main.tex` is the detailed 28-slide draft, matching Project 2's content length,
-Madrid theme, 4:3 aspect ratio, frame numbers and mathematical/figure-led style.
-`talk.tex` selects 16 of those slides for a 10-minute speaking route. It does
-not maintain a separate copy of the content or results.
+Open [main.pdf](main.pdf) for the 21-frame talk. [The speaking script](presentation_script.md) has one short cue per page. [The speaking route](speaking_route.md) allocates ten minutes.
 
-From this directory:
+From the repository root, use:
 
-```powershell
-pdflatex -interaction=nonstopmode -halt-on-error main.tex
-pdflatex -interaction=nonstopmode -halt-on-error main.tex
-pdflatex -interaction=nonstopmode -halt-on-error talk.tex
-pdflatex -interaction=nonstopmode -halt-on-error talk.tex
-```
+~~~powershell
+python run_all.py --plots-only --slides
+~~~
 
-`results_macros.tex` is generated from actual saved data by `python run_all.py`
-or `python run_all.py --plots-only` from the parent directory. Do not type new
-measurements directly into the slides. Numerical figures have PDF and PNG
-copies; the deck uses the PDF copies. Keep the `figures` directory beside
-`slides` when transferring the source. The project ZIP preserves this layout.
+This command regenerates figures and result macros from the saved data, compiles the original 4:3 Madrid Beamer format and refreshes both PDF names. The canonical source is [main.tex](main.tex). [talk.tex](talk.tex) is a compatibility entry point to the same presentation.
 
-The short route selects detailed slides 1,2,3,5,9,10,11,13,14,15,18,19,20,24,26,27.
-Suggested time allocation is in `speaking_route.md`. The full deck is meant
-for review and discussion; presenting all 28 pages with derivations in ten
-minutes would require rushing. Use the full source to decide which evidence
-the team wants to expand or remove.
-
-Speaker notes (`\note{...}`) contain interpretation and evidence locations.
-To produce notes pages, add `\setbeameroption{show notes}` before
-`\begin{document}` in a separate working copy. Team names can be entered in
-the preamble after roles are agreed. This is a draft, not a final submission.
+Run `python run_all.py --skip-cost --slides` to repeat the numerical studies and build the deck using the saved timings. Omit `--skip-cost` to rerun the full cost benchmark. The worksheet-grid predictions and measurements are in `data/` with the detailed results in `notes/evidence.md`.

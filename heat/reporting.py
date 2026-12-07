@@ -16,7 +16,7 @@ def write_evidence(root):
     for dim,word in ((1,'One'),(2,'Two')):
         ref=r[f'refinement_{dim}d']
         lines += [f'## {dim}D separated refinements','', '| Method | Spatial L2 order | Temporal L2 order |','|---|---:|---:|']
-        for method in ('FTCS','CN'):
+        for method in ref['orders']:
             o=ref['orders'][method]
             lines.append(f"| {method} | {o['space_l2']:.6f} | {o['time_l2']:.6f} |")
             macro('Space'+word+method,f"{o['space_l2']:.3f}")
@@ -26,7 +26,7 @@ def write_evidence(root):
         lines += ['',f'Maximum temporal/spatial error ratio in the spatial study: {contamination:.4f}%.',
                   'Orders fit the finest three points. Spatial study: T=0.05, N=8,16,32,64.',
                   'Temporal study: fixed N=16, T=0.1, exact quadratic manufactured solution.',
-                  'FTCS time-step counts: 128,256,512,1024; CN: 4,8,16,32.','']
+                  'FTCS and BTCS time-step counts: 128,256,512,1024; CN: 4,8,16,32.','']
         for study in ('spatial','temporal'):
             lines += [f'### {study.title()} data','', '| Method | N | Steps | dt | L2 | Linf |','|---|---:|---:|---:|---:|---:|']
             for row in ref[study]:
@@ -34,28 +34,56 @@ def write_evidence(root):
             lines.append('')
     spike=r['dynamics']['cn_spike']
     macro('SpikeMinimum',f"{spike['minimum'][1]:.3f}")
+    macro('SpikeFirstEnergyPercent',f"{100*spike['energy'][1]/spike['energy'][0]:.1f}")
+    macro('SpikeFinalEnergyPercent',f"{100*spike['energy'][-1]/spike['energy'][0]:.1f}")
+    for dim,word,ratio in ((1,'One',.51),(2,'Two',.26)):
+        for method in ('FTCS','CN'):
+            v=next(v for v in r['stability'] if v['dimension']==dim
+                   and v['method']==method and v['mode']=='highest' and v['r']==ratio)
+            macro(method+word+'Factor',f"{abs(v['amplification']):.4f}")
+            macro(method+word+'Measured',f"{v['norm_ratio'][1]:.4f}")
+            if method=='FTCS': macro(method+word+'Growth',f"{v['norm_ratio'][-1]:.2f}")
     lines += ['## Stability and fidelity','',f"CN spike minimum after one step: {spike['minimum'][1]:.8f} (r=10).",
-              'Both the controlled stable pulse tests and the large-step CN spike test have decreasing discrete energy.',
+              'The controlled stable pulse tests and the large-step CN spike test have decreasing discrete energy.',
               'The spike minimum exposes a maximum-principle failure even though energy decreases.',
               'Heat content is not conserved with zero-temperature Dirichlet walls.','',
-              '## Matched-accuracy cost','',
-              '| Target L2 | Method | N | Steps | Achieved L2 | Median ms | Range ms |',
-              '|---|---|---:|---:|---:|---:|---|']
-    for index,target in enumerate((1e-3,1e-4)):
-        tag=('Loose','Tight')[index]
-        for method in ('FTCS','CN'):
-            row=next(v for v in r['cost']['selected'] if v['target']==target and v['method']==method)
-            times=[1000*t for t in row['timings_seconds']]
-            lines.append(f"| {target:g} | {method} | {row['N']} | {row['steps']} | {row['l2']:.6g} | {row['median_seconds']*1000:.4f} | {min(times):.4f}–{max(times):.4f} |")
-            macro(tag+method+'N',row['N']);macro(tag+method+'Steps',row['steps'])
-            macro(tag+method+'Cost',f"{row['median_seconds']*1000:.3f}")
-            macro(tag+method+'Error',f"{row['l2']:.2e}")
-    lines += ['',r['cost']['caveat'],
-              'The winner meets the same error threshold; achieved errors are not identical.',
-              'Three measured repetitions follow a warm-up for each candidate. Values below 1 ms are noisy.',
-              'Errors can include opposing spatial and temporal contributions; the candidate ranking is benchmark-specific.',
-              'The two-mode initial profile is sin(pi x)sin(pi y)+0.25 sin(3 pi x)sin(2 pi y).','',
-              '## Acceptance checks','']
+              '## Worksheet grid and three-method diagnostics','']
+    if 'studies' in r:
+        studies = r['studies']
+        lines += ['| r | Smooth norm ratio, step 60 | Highest norm ratio, step 60 |',
+                  '|---:|---:|---:|']
+        for row, tag in zip(studies['boundary'], ('Below','Above')):
+            smooth = row['smooth']['norm_ratio'][-1]
+            high = row['highest']['norm_ratio'][-1]
+            lines.append(f"| {row['r']:.2f} | {smooth:.6f} | {high:.6f} |")
+            macro('Smooth'+tag, f'{smooth:.5f}')
+            macro('High'+tag, f'{high:.5f}')
+        lines += ['', '| r | Method | Highest G, measured | Spike minimum at step 1 |',
+                  '|---:|---|---:|---:|']
+        for mode, spike in zip(studies['1d']['mode'], studies['1d']['spike']):
+            lines.append(f"| {mode['r']:g} | {mode['method']} | {mode['signed'][1]:.6f} | {spike['minimum'][1]:.6f} |")
+            if mode['r'] == 10:
+                macro('LargeG'+mode['method'], f"{mode['signed'][1]:.3f}")
+                if mode['method'] == 'CN':
+                    macro('RodCNMin', f"{spike['minimum'][1]:.3f}")
+    if r.get('cost'):
+        cost = r['cost']
+        lines += ['', '## Matched-accuracy cost', '', cost['caveat'], '',
+                  f"{cost['repetitions']} timed samples per candidate after warm-up. Timings include setup and all steps.", '',
+                  '| Dim | Target | Method | Spike screen | N | Steps | L2 | Median ms | IQR ms |',
+                  '|---:|---:|---|---|---:|---:|---:|---:|---|']
+        for row in cost['selected']:
+            dims = row.get('dimension',2)
+            spike = 'Yes' if row.get('require_spike') else 'No'
+            prefix = f"| {dims} | {row['target']:g} | {row['method']} | {spike}"
+            if not row.get('found', True):
+                lines.append(prefix+' | — | — | — | — | No eligible candidate |')
+                continue
+            median = 1000*row['median_seconds']
+            q1 = 1000*row.get('q1_seconds', min(row['timings_seconds']))
+            q3 = 1000*row.get('q3_seconds', max(row['timings_seconds']))
+            lines.append(prefix+f" | {row['N']} | {row['steps']} | {row['l2']:.5g} | {median:.4f} | {q1:.4f}–{q3:.4f} |")
+    lines += ['', '## Acceptance checks','']
     lines.extend(f'- {k}: {"PASS" if v else "FAIL"}' for k,v in r['acceptance_checks'].items())
     lines += ['','## Environment','', '```json',json.dumps(r['environment'],indent=2),'```','']
     (root/'notes/evidence.md').write_text('\n'.join(lines),encoding='utf-8')

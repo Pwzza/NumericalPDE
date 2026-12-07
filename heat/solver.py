@@ -1,13 +1,16 @@
-"""FTCS and Crank--Nicolson on a uniform unit interval or unit square.
+"""FTCS, BTCS and Crank--Nicolson on a uniform interval or square.
 
 N means subintervals per coordinate, not interior nodes. Boundary values are
 homogeneous Dirichlet and eliminated from the linear system. All quantities
 are nondimensional. Sparse LU is factored once per fixed time step.
 """
 from dataclasses import dataclass
+from time import perf_counter
 import numpy as np
 from scipy.sparse import diags, eye, kron
 from scipy.sparse.linalg import splu
+
+METHODS = ('FTCS', 'BTCS', 'CN')
 
 
 @dataclass
@@ -90,8 +93,11 @@ def polynomial(grid):
     return phi.ravel(), lambda t: np.exp(-t)*forcing
 
 
-def solve(grid, method, initial, final_time, steps, source=None, record=False, allow_unstable=False):
-    if method not in ('FTCS','CN') or steps < 1 or final_time <= 0:
+def solve(grid, method, initial, final_time, steps, source=None, record=False,
+          allow_unstable=False, *, profile=None):
+    """Advance uniform full steps. Optional profiling records setup and marching."""
+    started = perf_counter() if profile is not None else None
+    if method not in METHODS or steps < 1 or final_time <= 0:
         raise ValueError('Invalid method, time or step count.')
     dt = final_time / steps  # uniform full steps; no shortened final step
     if method == 'FTCS' and dt > grid.spectral_dt_limit()*(1+1e-12) and not allow_unstable:
@@ -99,12 +105,23 @@ def solve(grid, method, initial, final_time, steps, source=None, record=False, a
     u = np.array(initial,dtype=float,copy=True).ravel()
     if u.size != grid.dof:
         raise ValueError('Initial array does not match interior grid.')
-    if method == 'CN':
+    if method != 'FTCS':
         a = grid.matrix()
-        left = eye(grid.dof,format='csc') - .5*dt*a
-        right = eye(grid.dof,format='csc') + .5*dt*a
+        identity = eye(grid.dof, format='csc')
+        weight = 1 if method == 'BTCS' else .5
+        left = identity - weight*dt*a
+        right = identity + .5*dt*a if method == 'CN' else None
+        before_factor = perf_counter() if profile is not None else None
         factor = splu(left,permc_spec='COLAMD')
+        if profile is not None:
+            profile.update(factor_seconds=perf_counter()-before_factor,
+                           matrix_nnz=left.nnz, factor_nnz=factor.nnz)
+    elif profile is not None:
+        profile.update(factor_seconds=0., matrix_nnz=0, factor_nnz=0)
     snapshots = [u.copy()] if record else None
+    if profile is not None:
+        marching = perf_counter()
+        profile['solver_setup_seconds'] = marching - started
     for step in range(steps):
         t = step*dt
         if method == 'FTCS':
@@ -112,10 +129,14 @@ def solve(grid, method, initial, final_time, steps, source=None, record=False, a
             if source is not None:
                 u += dt*source(t)
         else:
-            rhs = right @ u
+            rhs = right @ u if method == 'CN' else u
             if source is not None:
-                rhs += .5*dt*(source(t)+source(t+dt))
+                increment = (dt*source(t+dt) if method == 'BTCS'
+                             else .5*dt*(source(t)+source(t+dt)))
+                rhs = rhs + increment
             u = factor.solve(rhs)
         if record:
             snapshots.append(u.copy())
+    if profile is not None:
+        profile['march_seconds'] = perf_counter() - marching
     return (u, np.asarray(snapshots)) if record else u
