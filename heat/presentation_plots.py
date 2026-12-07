@@ -34,8 +34,54 @@ def refinement_figure(ref, methods):
     return fig
 
 
+def plot_fixed_ratio_error(ax, study, initial, norm, formula):
+    for method in METHODS:
+        rows = [row for row in study if row['initial'] == initial and row['method'] == method]
+        ax.loglog([row['dt'] for row in rows], [row[norm] for row in rows],
+                  color=COLORS[method], marker=MARKERS[method], label=method,
+                  ls='--' if method == 'BTCS' else '-',
+                  markerfacecolor='none' if method == 'BTCS' else COLORS[method],
+                  markersize=5)
+    ax.set(title=formula, xlabel=r'Time step $\Delta t$', ylabel='Final error')
+    ax.legend(fontsize=8)
+
+
+def make_rod_revision_plots(root, study, save):
+    norms = (('l2', r'$E_2=\sqrt{h\sum_j e_j^2}$'),
+             ('linf', r'$E_\infty=\max_j |e_j|$'))
+    rows = study['rod_fixed_ratio_errors']
+    fig, (profiles, *errors) = plt.subplots(1, 3, figsize=(9, 3.5), layout='constrained')
+    with np.load(root/'data/rod_profiles.npz') as data:
+        x = data['x']
+        profiles.plot(x, np.sin(np.pi*x), ':', color='.35', label='Initial sine')
+        for r, ls in ((.49, '-'), (.51, '--')):
+            profiles.plot(x, data[f'sine_{r}'], color=R_COLORS[r], ls=ls, label=f'$r={r}$')
+    profiles.set(title='Profiles after 60 steps', xlabel='$x$', ylabel='Temperature')
+    profiles.legend(fontsize=8)
+    for ax, (norm, formula) in zip(errors, norms):
+        plot_fixed_ratio_error(ax, rows, 'sine', norm, formula)
+    save(fig, root, 'lecture_smooth_control')
+
+    fig, axes = pair(height=3.6)
+    for ax, (norm, formula) in zip(axes, norms):
+        plot_fixed_ratio_error(ax, rows, 'pulse', norm, formula)
+    save(fig, root, 'lecture_pulse_time_errors')
+
+    fig, ax = plt.subplots(figsize=(7.4, 3.5), layout='constrained')
+    for trace in study['pulse_stress']:
+        r = trace['r']
+        values = np.abs(np.array(trace['signed']) / trace['signed'][0])
+        ax.semilogy(np.arange(len(values)), values, 'o-' if r == 10 else '-',
+                    color=R_COLORS.get(r, COLORS['FTCS']), label=f'$r={r:g}$')
+    ax.axhline(1, color='.45', ls=':', lw=1)
+    ax.set(xlabel='Step $n$', ylabel='Mode 99 magnitude / initial magnitude')
+    ax.legend(fontsize=9)
+    save(fig, root, 'lecture_pulse_instability')
+
+
 def make_presentation_plots(root, results, save):
     d = results['studies']
+    make_rod_revision_plots(root, d, save)
     fig, ax = plt.subplots(figsize=(7, 2.85), layout='constrained')
     x = np.linspace(0, 1, 201)
     for t in (0, .025, .05):
@@ -68,19 +114,6 @@ def make_presentation_plots(root, results, save):
 
     with np.load(root/'data/rod_profiles.npz') as z:
         x = z['x']
-        fig, (ax, norm) = pair()
-        ax.plot(x, np.sin(np.pi*x), ':', color='.35', label='Initial sine')
-        for run in d['boundary']:
-            r = run['r']
-            color = R_COLORS[r]
-            ax.plot(x, z[f'sine_{r}'], color=color, ls='--' if r > .5 else '-', label=f'$r={r}$')
-            norm.plot(run['smooth']['norm_ratio'], color=color, label=f'$r={r}$')
-        ax.set(title='Profiles after 60 steps', xlabel='$x$', ylabel='Temperature')
-        norm.set(title='Smooth mode only', xlabel='Step $n$', ylabel='Norm / initial norm')
-        ax.legend(fontsize=9)
-        norm.legend(fontsize=9)
-        save(fig, root, 'lecture_smooth_control')
-
         fig, (ax, pulse) = pair(height=3.4)
         for run in d['boundary']:
             r = run['r']
@@ -156,12 +189,15 @@ def make_presentation_plots(root, results, save):
     save(refinement_figure(results['refinement_2d'], ('FTCS','CN')), root, 'lecture_plate_convergence')
 
     for signed, name in ((False, 'decay'), (True, 'oscillation')):
-        fig, axes = pair(height=3.3)
-        for ax, r in zip(axes, (.51 if signed else .49, 10.)):
+        ratios = (.51, 10.) if signed else (.49, .51, 10.)
+        fig, axes = plt.subplots(1, len(ratios), figsize=(9, 3.3),
+                                 layout='constrained', sharey=not signed)
+        for ax, r in zip(axes, ratios):
             series = [v for v in d['1d']['mode'] if v['r'] == r]
-            exact = np.array(series[0]['exact'])
-            vals = exact if signed else np.where(exact > 1e-12, exact, np.nan)
-            ax.plot(np.arange(len(exact)), vals, ':', color='.25', marker='.', label='Exact grid evolution')
+            if signed:
+                exact = np.array(series[0]['exact'])
+                ax.plot(np.arange(len(exact)), exact, ':', color='.25', marker='.',
+                        label='Exact grid evolution')
             for v in series:
                 method = v['method']
                 values = np.array(v['signed'])
@@ -175,9 +211,13 @@ def make_presentation_plots(root, results, save):
                 ax.set_ylabel('Signed mode amplitude')
             else:
                 ax.set_yscale('log')
-                ax.set_ylabel('Magnitude of mode amplitude')
+                ax.set_ylim(1e-12, 5e3)
+                ax.set_xticks([0, 3, 6, 9, 12])
+                if ax is axes[0]:
+                    ax.set_ylabel('Mode 99 magnitude')
             ax.set(title=f'$r={r:g}$', xlabel='Step $n$')
-            ax.legend(fontsize=8)
+            if signed or ax is axes[-1]:
+                ax.legend(fontsize=8)
         save(fig, root, 'lecture_'+name)
 
     fig, axes = pair(height=3.25)

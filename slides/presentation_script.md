@@ -27,9 +27,9 @@
 
 “The same spatial matrix appears in both solves. These two multipliers stay within magnitude one for every positive step size. So the boundary crossing we want to see belongs to FTCS.”
 
-## 07 · The first test looks stable on both sides
+## 07 · The sine test still looks convergent at $r=0.51$
 
-“These runs use the original sine. The two final profiles nearly coincide, and both norms fall. We show this deliberately inconclusive control first. Before running the actual stress test, we saved the prediction for the fastest mode.”
+“The profiles on the left still look smooth after 60 steps. The two error plots compare all three methods at $r=0.51$. There are five time steps, each paired with a finer grid to keep $r$ fixed. We compare at the same final time against a time-accurate reference on each grid. The $L^2_h$ error measures the error across the rod, and the $L^\infty$ error shows the largest nodal error. Why do the FTCS errors still fall?”
 
 ## 08 · Did the fixed ends change the prediction?
 
@@ -51,17 +51,17 @@
 
 “The measured curves follow the predicted circles. Follow the high mode at $0.51$, then look at the zigzag around the pulse. We changed the initial data and kept the grid and ratio fixed within each comparison.”
 
-## 13 · Space and time refinement tell different stories
+## 13 · The step changes the time-refinement result
 
-“We return to smooth data to measure convergence. The left panel keeps time error small. The right uses a manufactured solution whose spatial difference is exact. Both norms give roughly order two in space. In time, FTCS and BTCS give order one and CN gives order two.”
+“We repeat both error plots with the step. We use the same grid sequence, time steps and final time. Read from right to left as we refine. FTCS makes more steps at the same unstable ratio, and the step supplies high modes for those updates to amplify. Both FTCS errors rise. Both implicit methods' errors fall.”
 
-## 14 · When does FTCS converge or become unstable?
+## 14 · FTCS instability with the step initial condition
 
-“On the left I keep each wave number fixed and reduce the time step with the square of the grid spacing. The ratio stays at $0.25$, so every mode is stable and the error falls. On the right I keep 100 intervals and start with mode 99. At $r=0.51$ that mode grows more than tenfold in 60 steps. That's the instability we exposed on slide 12.”
+“We follow mode 99 inside the step on one set of axes. At $r=0.49$ it decays and at $r=0.51$ it grows. The $r=10$ trace is the short line on the left. It grows about fifteen hundred times in two steps, where we stop the run.”
 
 ## 15 · Modal decay on the rod
 
-“Compare magnitudes here. At the large step BTCS quickly removes the highest mode. CN takes much longer and FTCS grows. The dotted curve is exact evolution of that mode on the same spatial grid.”
+“Now we initialise each method with only mode 99 and compare magnitudes. FTCS decays at $0.49$ and grows at $0.51$. At $r=10$ FTCS grows very rapidly. BTCS quickly removes the mode, while CN leaves much more of it after the same number of steps.”
 
 ## 16 · Can a nonnegative temperature become negative?
 

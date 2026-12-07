@@ -168,6 +168,8 @@ def run_all(root, *, skip_cost=False):
                  **{k: row[k][i] for k in ('minimum','maximum','center','energy')})
             for row in evidence['spike'] for i in range(len(row['minimum']))])
     write_csv(data/'ftcs_spectrum.csv', studies['spectrum'])
+    write_csv(data/'rod_time_errors.csv', studies['rod_time_errors'])
+    write_csv(data/'rod_fixed_ratio_errors.csv', studies['rod_fixed_ratio_errors'])
     write_csv(data/'rod_modes.csv', [
         dict(r=row['r'], mode=mode, step=i, amplitude=a,
              predicted=row[mode]['predicted'][i], norm_ratio=row[mode]['norm_ratio'][i],

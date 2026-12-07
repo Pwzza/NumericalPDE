@@ -66,6 +66,29 @@ def write_evidence(root):
                 macro('LargeG'+mode['method'], f"{mode['signed'][1]:.3f}")
                 if mode['method'] == 'CN':
                     macro('RodCNMin', f"{spike['minimum'][1]:.3f}")
+        if 'rod_time_errors' in studies:
+            lines += ['', '## Time refinement with sine and pulse initial data', '',
+                      'Both FTCS sweeps use 100 intervals and end at T=0.009996. The reference solves the spatially discrete system exactly in time.', '',
+                      '| Initial data | r | L2 error | Maximum nodal error |',
+                      '|---|---:|---:|---:|']
+            for row in studies['rod_time_errors']:
+                if row['steps'] not in (196, 204):
+                    continue
+                lines.append(f"| {row['initial']} | {row['r']:.2f} | {row['l2']:.6g} | {row['linf']:.6g} |")
+                if row['initial'] == 'pulse':
+                    tag = 'Below' if row['steps'] == 204 else 'Above'
+                    macro('PulseMax'+tag, f"{row['linf']:.3g}")
+            signed = studies['pulse_stress'][-1]['signed']
+            macro('PulseLargeGain', f'{abs(signed[-1]/signed[0]):.0f}')
+        if 'rod_fixed_ratio_errors' in studies:
+            lines += ['', '## Three-method refinement at r=0.51', '',
+                      'All runs end at T=0.0102. Each refinement changes h and the time step together. The time errors use an exactly time-integrated reference on the corresponding spatial grid.', '',
+                      'Finest grid (N=100). All five levels are in data/rod_fixed_ratio_errors.csv.', '',
+                      '| Initial data | Method | L2 error | Maximum nodal error |',
+                      '|---|---|---:|---:|']
+            for row in studies['rod_fixed_ratio_errors']:
+                if row['N'] == 100:
+                    lines.append(f"| {row['initial']} | {row['method']} | {row['l2']:.6g} | {row['linf']:.6g} |")
     if r.get('cost'):
         cost = r['cost']
         lines += ['', '## Matched-accuracy cost', '', cost['caveat'], '',

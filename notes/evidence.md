@@ -124,6 +124,32 @@ Heat content is not conserved with zero-temperature Dirichlet walls.
 | 10 | BTCS | 0.024396 | 0.000000 |
 | 10 | CN | -0.904740 | -0.563564 |
 
+## Time refinement with sine and pulse initial data
+
+Both FTCS sweeps use 100 intervals and end at T=0.009996. The reference solves the spatially discrete system exactly in time.
+
+| Initial data | r | L2 error | Maximum nodal error |
+|---|---:|---:|---:|
+| sine | 0.49 | 1.52861e-05 | 2.16179e-05 |
+| sine | 0.51 | 1.59103e-05 | 2.25005e-05 |
+| pulse | 0.49 | 0.000306133 | 0.000674401 |
+| pulse | 0.51 | 27.4987 | 47.1115 |
+
+## Three-method refinement at r=0.51
+
+All runs end at T=0.0102. Each refinement changes h and the time step together. The time errors use an exactly time-integrated reference on the corresponding spatial grid.
+
+Finest grid (N=100). All five levels are in data/rod_fixed_ratio_errors.csv.
+
+| Initial data | Method | L2 error | Maximum nodal error |
+|---|---|---:|---:|
+| sine | FTCS | 1.62023e-05 | 2.29135e-05 |
+| sine | BTCS | 1.61918e-05 | 2.28987e-05 |
+| sine | CN | 1.35868e-09 | 1.92146e-09 |
+| pulse | FTCS | 32.0734 | 54.8726 |
+| pulse | BTCS | 0.000312673 | 0.000689697 |
+| pulse | CN | 5.34984e-07 | 1.15504e-06 |
+
 ## Matched-accuracy cost
 
 Timings and winners apply to this candidate set and machine.
@@ -193,6 +219,9 @@ Timings and winners apply to this candidate set and machine.
 - CN_pulse_bounds: PASS
 - cn_spike_negative: PASS
 - cn_spike_energy_decay: PASS
+- rod_time_errors_distinguish_initial_data: PASS
+- rod_fixed_ratio_and_time: PASS
+- rod_fixed_ratio_ftcs_sine_and_step_contrast: PASS
 
 ## Environment
 

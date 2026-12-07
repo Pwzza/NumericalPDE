@@ -103,9 +103,9 @@ G_{\rm CN}(\xi)=\frac{1-2r\sin^2(\xi/2)}{1+2r\sin^2(\xi/2)}.
 Both satisfy $|G|\le1$ for $r\ge0$. The ratios $0.49$ and $0.51$ probe the FTCS limit.
 \end{frame}
 
-\begin{frame}{The first test looks stable on both sides}
+\begin{frame}{The sine test still looks convergent at $r=0.51$}
 \chart{lecture_smooth_control}
-\captionline{$N=100$. After 60 steps, the norm ratios are \SmoothBelow{} and \SmoothAbove. Why does the rod still cool at $r=0.51$?}
+\captionline{The error plots use five time steps at $r=0.51$ and one final time $T=0.0102$. We refine $h$ with $\Delta t$ to keep $r$ fixed. Why do the FTCS errors still fall?}
 \end{frame}
 
 \begin{frame}{Did the fixed ends change the prediction?}
@@ -160,26 +160,19 @@ $0.51$ & $-1.03950$ & $10.2185$\\
 \captionline{Measured high-mode norm ratios at step 60 are \HighBelow{} at $r=0.49$ and \HighAbove{} at $r=0.51$. Circles show the predictions.}
 \end{frame}
 
-\begin{frame}{Space and time refinement tell different stories}
-\[
-\|e\|_{2,h}=\bigl(h\textstyle\sum_j|e_j|^2\bigr)^{1/2},\qquad
-\|e\|_\infty=\max_j|e_j|.
-\]
-\chart[3.7cm]{lecture_rod_convergence}
-\captionline{Solid curves show $L^2_h$. Dashed curves show $L^\infty$. All three are second order in space. CN is second order in time. FTCS and BTCS are first order.}
+\begin{frame}{The step changes the time-refinement result}
+\chart[4.5cm]{lecture_pulse_time_errors}
+\captionline{Same five grids, time steps and final time as slide 7. Only the initial profile changes. At $r=0.51$, the FTCS errors grow as $\Delta t$ decreases. BTCS and CN errors fall.}
 \end{frame}
 
-\begin{frame}{When does FTCS converge or become unstable?}
-\chart[4.5cm]{lecture_mode_refinement}
-\begin{itemize}
-\item \textbf{Refinement.} Fix $k$ and keep $r=0.25$. All modes are stable, and the final error falls as $O(h^2)$ along $\Delta t=0.25h^2/\kappa$.
-\item \textbf{Instability test.} Fix $N=100$ and excite $k=99$. At $r=0.51$, $|G_{99}|\approx1.0395$ and the norm grows by a factor of $\HighAbove$ in 60 steps.
-\end{itemize}
+\begin{frame}{FTCS instability with the step initial condition}
+\chart[4.5cm]{lecture_pulse_instability}
+\captionline{Track mode 99 within the step. At $r=0.49$ it decays. At $r=0.51$ it grows about tenfold in 60 steps. The $r=10$ run stops after two steps, when the mode has grown by a factor of about $\PulseLargeGain$.}
 \end{frame}
 
 \begin{frame}{Modal decay on the rod}
 \chart[4.55cm]{lecture_decay}
-\captionline{Highest sine, $N=100$. At $r=10$ BTCS damps the mode quickly and CN damps it slowly. The deliberately unstable FTCS run stops after two steps.}
+\captionline{All three methods start from mode 99 on the same grid. FTCS grows at $r=0.51$ and $10$. At $r=10$ BTCS damps the mode quickly while CN damps it slowly. The $r=10$ FTCS run stops after two steps.}
 \end{frame}
 
 \begin{frame}{Can a nonnegative temperature become negative?}

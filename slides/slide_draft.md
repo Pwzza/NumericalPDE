@@ -113,15 +113,11 @@ Both satisfy $|G|\le1$ for all $r\ge0$. Only FTCS predicts a stability boundary 
 
 ---
 
-## 07 · The first test looks stable on both sides
+## 07 · The sine test still looks convergent at $r=0.51$
 
-Keep the original sine. Take 60 FTCS steps at $r=0.49$ and $0.51$. In our first test the norm falls in both runs. From those two curves alone, we might conclude that both steps are safe.
+Keep the original sine. Both profiles look smooth after 60 steps. The convergence plots compare all three methods at $r=0.51$, with five time steps and a common final time $T=0.0102$. Why do the FTCS errors fall?
 
-To investigate, use the worksheet grid of **100 intervals and 99 interior nodes** throughout the example.
-
-If $0.51$ is too large, why does the computed rod still cool?
-
-> **Figure 4.** Show just the two smooth profiles before and after 60 steps on the worksheet grid. Compare by step number since the final times differ. The worksheet-grid norm ratios after 60 steps are 0.97140 and 0.97025.
+> **Figure 4.** Keep the sine profiles after 60 steps at $r=0.49$ and $0.51$ on the left. Give the $L^2_h$ and $L^\infty$ errors their own plots, with the defining equation above each. Refine $h$ with $\Delta t$ and use a time-accurate reference on each grid.
 >
 > **Speaking cue.** We are showing a deliberately inconclusive test first for the narrative. In the actual protocol, predict the dangerous mode and its growth before running the test.
 
@@ -220,33 +216,19 @@ The rectangular pulse makes the same effect visible in a temperature profile. It
 
 ---
 
-## 13 · Once the step is stable, how fast does the error fall?
+## 13 · The step changes the time-refinement result
 
-Return to smooth data for the convergence test. Measure the error at a common final time in both norms,
+Repeat both error plots from slide 7 with the unit pulse as the initial condition. Keep the grid sequence, time steps and final time. At $r=0.51$, the FTCS errors rise as the time step decreases. BTCS and CN errors fall.
 
-$$
-\|e\|_{2,h}=\left(h\sum_j|e_j|^2\right)^{1/2},
-\qquad \|e\|_\infty=\max_j|e_j|.
-$$
-
-| Expected order in either norm | FTCS | BTCS | CN |
-|---|---:|---:|---:|
-| Space | 2 | 2 | 2 |
-| Time | 1 | 1 | 2 |
-
-In both norms the measured space and time orders are approximately $(2,1)$ for FTCS and BTCS and $(2,2)$ for CN.
-
-> **Figure 10.** Two log–log panels, error against $h$ and against $\Delta t$. Use method colours and norm line styles. Label measured slopes. For space, check the time error against exact grid evolution. For time, use the forced quadratic test whose spatial differences are exact. Keep the pulse for the stress test.
+> **Figure 10.** Give each error its own plot with the equation above it. Use the same method labels as slide 7 and a reference that integrates each spatial grid exactly in time.
 
 ---
 
-## 14 · When does FTCS converge or become unstable?
+## 14 · FTCS instability with the step initial condition
 
-**Refinement.** Fix $k$ and keep $r=0.25$. All modes are stable, and the final error falls as $O(h^2)$ along $\Delta t=0.25h^2/\kappa$.
+Track mode 99 within the step. It decays at $r=0.49$ and grows about tenfold in 60 steps at $r=0.51$. At $r=10$ it grows by a factor of about $1520$ in two steps.
 
-**Instability test.** Fix $N=100$ and excite $k=99$. At $r=0.51$, $|G_{99}|\approx1.0395$ and the norm grows by a factor of $10.21849$ in 60 steps.
-
-> **Figure 11.** Left, final error against $h$ at $r=0.25$ for fixed $k=1,4,8$. Right, the measured norm ratio of mode 99 at $r=0.49$ and $0.51$.
+> **Figure 11.** Plot all three ratios on common axes. The $r=10$ trace ends at step two. The other traces continue to step 60.
 
 ---
 
@@ -254,7 +236,7 @@ In both norms the measured space and time orders are approximately $(2,1)$ for F
 
 Compare the magnitude of the highest sine coefficient for all three schemes at $N=100$.
 
-> **Figure 12.** Show $r=0.49$ and $r=10$ side by side with the exact grid evolution. At $r=10$ BTCS damps the mode quickly and CN damps it slowly. The deliberately unstable FTCS run stops after two steps.
+> **Figure 12.** Show $r=0.49$, $0.51$ and $10$ side by side. Plot the three numerical methods. At $r=10$ BTCS damps the mode quickly and CN damps it slowly. The deliberately unstable FTCS run stops after two steps.
 
 ---
 

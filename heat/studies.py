@@ -1,6 +1,7 @@
 """Signed mode and diffusion diagnostics for the rod and plate."""
 import json
 import numpy as np
+from scipy.fft import dst, idst
 
 from .solver import Grid, METHODS, l2, solve
 
@@ -60,6 +61,54 @@ def mode_refinement(dim):
     return rows
 
 
+def rod_time_errors(rod, pulse):
+    """FTCS time errors at one final time on the same Dirichlet grid."""
+    T = .51 * rod.h**2 * 196 / rod.kappa
+    counts = sorted({*range(196, 212, 2), 216, 228, 250, 280, 340, 400,
+                     500, 800, 1200, 1600}, reverse=True)
+    modes = [(k,) for k in range(1, rod.n)]
+    decay = np.exp(T * np.array([rod.eigenvalue(mode) for mode in modes]))
+    rows = []
+    for name, initial in (('sine', rod.mode((1,))), ('pulse', pulse)):
+        # Each discrete sine evolves exactly with its grid eigenvalue.
+        reference = idst(decay * dst(initial, type=1, norm='ortho'),
+                         type=1, norm='ortho')
+        for steps in counts:
+            dt = T / steps
+            r = rod.kappa * dt / rod.h**2
+            approximation = solve(rod, 'FTCS', initial, T, steps,
+                                  allow_unstable=dt > rod.spectral_dt_limit())
+            error = approximation - reference
+            rows.append(dict(initial=name, N=rod.n, T=T, dt=dt, steps=steps, r=r,
+                             l2=l2(rod, error), linf=float(np.max(np.abs(error)))))
+    return rows
+
+
+def rod_fixed_ratio_errors():
+    """Time-marching errors on a grid sequence with one fixed r and T."""
+    r = .51
+    T = .0102
+    rows = []
+    for N in (100, 80, 60, 40, 20):
+        grid = Grid(N, 1)
+        steps = round(T / (r * grid.h**2))
+        dt = T / steps
+        nodes = np.arange(1, N)
+        pulse = ((5*nodes >= 2*N) & (5*nodes <= 3*N)).astype(float)
+        decay = np.exp(T * np.array([grid.eigenvalue((k,)) for k in nodes]))
+        for name, initial in (('sine', grid.mode((1,))), ('pulse', pulse)):
+            reference = idst(decay * dst(initial, type=1, norm='ortho'),
+                             type=1, norm='ortho')
+            for method in METHODS:
+                approximation = solve(grid, method, initial, T, steps,
+                                      allow_unstable=(method == 'FTCS'))
+                error = approximation - reference
+                rows.append(dict(initial=name, method=method, N=N, T=T, dt=dt,
+                                 steps=steps, r=grid.kappa * dt / grid.h**2,
+                                 l2=l2(grid, error), linf=float(np.max(np.abs(error)))))
+    return rows
+
+
 def run_studies(data):
     rod = Grid(100, 1)
     ratios = (.49, .51)
@@ -93,7 +142,12 @@ def run_studies(data):
                                  measured=trace['signed'][1]))
     np.savez_compressed(data/'rod_profiles.npz', **profiles)
 
-    results = dict(boundary=boundary, spectrum=spectrum)
+    pulse_stress = [dict(r=row['r'], signed=row['pulse_high']) for row in boundary]
+    large_step = history(rod, 'FTCS', pulse, 10., 2)
+    pulse_stress.append(dict(r=10., signed=(large_step @ fastest / (fastest @ fastest)).tolist()))
+    results = dict(boundary=boundary, spectrum=spectrum, pulse_stress=pulse_stress,
+                   rod_time_errors=rod_time_errors(rod, pulse),
+                   rod_fixed_ratio_errors=rod_fixed_ratio_errors())
     for dim, g in ((1, rod), (2, Grid(32, 2))):
         high = (g.n-1,)*dim
         spike = np.zeros(g.shape)
@@ -133,6 +187,23 @@ def study_checks(studies):
         'worksheet_pulse_exposes_growth': abs(studies['boundary'][1]['pulse_high'][-1])
                                          > 8*abs(studies['boundary'][1]['pulse_high'][0]),
     }
+    if 'rod_time_errors' in studies:
+        anchors = {(row['initial'], row['steps']): row for row in studies['rod_time_errors']
+                   if row['steps'] in (196, 204)}
+        checks['rod_time_errors_distinguish_initial_data'] = all(
+            1 < anchors['sine', 196][norm] / anchors['sine', 204][norm] < 1.1
+            and anchors['pulse', 196][norm] / anchors['pulse', 204][norm] > 100
+            for norm in ('l2', 'linf'))
+    if 'rod_fixed_ratio_errors' in studies:
+        rows = studies['rod_fixed_ratio_errors']
+        checks['rod_fixed_ratio_and_time'] = (len(rows) == 30 and
+            all(np.isclose(row['r'], .51) and np.isclose(row['steps']*row['dt'], .0102)
+                for row in rows))
+        ftcs = {(row['initial'], row['N']): row for row in rows if row['method'] == 'FTCS'}
+        checks['rod_fixed_ratio_ftcs_sine_and_step_contrast'] = all(
+            ftcs['sine', 100][norm] < ftcs['sine', 20][norm]
+            and ftcs['pulse', 100][norm] > ftcs['pulse', 20][norm]
+            for norm in ('l2', 'linf'))
     for dim in (1, 2):
         d = studies[f'{dim}d']
         traces = d['mode'] + d['near_limit']
